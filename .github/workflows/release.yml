@@ -1,0 +1,71 @@
+# Erstellt automatisch ein GitHub-Release, sobald eine Versionsmarke (z. B. v1.0) hochgeladen wird.
+# Baut das Windows-Programm aus index.html und hängt .exe, .zip, .html und Handbuch an.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versionsmarke, z. B. v1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Windows-Programm bauen
+        run: |
+          cp index.html windows/labor.html
+          cd windows
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H windowsgui" -o Schul-Physiklabor.exe .
+
+      - name: Dateien zusammenstellen
+        run: |
+          mkdir -p out/Schul-Physiklabor
+          cp windows/Schul-Physiklabor.exe out/Schul-Physiklabor/
+          cp index.html out/Schul-Physiklabor/Schul-Physiklabor.html
+          cp windows/LIESMICH.txt out/Schul-Physiklabor/
+          (cd out && zip -qr Schul-Physiklabor-Windows.zip Schul-Physiklabor)
+          cp windows/Schul-Physiklabor.exe out/
+          cp index.html out/Schul-Physiklabor.html
+          cp download/Schul-Physiklabor_Handbuch.pdf out/
+          ls -la out
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Schul-Physiklabor
+
+          Virtuelles Physiklabor für die Klassen 7 bis 10 (Rahmenlehrplan Sek I Berlin-Brandenburg).
+
+          | Datei | Für wen |
+          |---|---|
+          | **Schul-Physiklabor-Windows.zip** | Windows 10 und 11: entpacken, `Schul-Physiklabor.exe` doppelklicken. Keine Installation nötig. |
+          | **Schul-Physiklabor.exe** | Windows-Programm einzeln |
+          | **Schul-Physiklabor.html** | jeder Computer und jedes Tablet: im Browser öffnen, läuft offline |
+          | **Schul-Physiklabor_Handbuch.pdf** | Handbuch mit klickbarer Navigationsleiste |
+
+          Hinweis: Windows-SmartScreen kann beim ersten Start warnen, weil die .exe nicht digital signiert ist. „Weitere Informationen“ → „Trotzdem ausführen“.
+          NOTES
+          sed -i 's/^          //' notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf --clobber
+          else
+            gh release create "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf \
+              --title "Schul-Physiklabor ${TAG#v}" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
