@@ -19,15 +19,26 @@ Schaltungen werden in einer **Bauteilansicht** (realistische Bauteile und Messge
 - **Elektronik:** Diode, LED, Transistor, LDR, NTC, Kondensator, Logikgatter, Arduino Uno mit Blockprogrammierung
 - **Unterricht:** 58 Beispielschaltungen, Aufgabenmodus mit automatischer Prüfung, Fehlersuche, integrierte Hilfe mit 17 Kapiteln
 
-## Nutzung
+## Download
 
-| Weg | So geht's |
-|---|---|
-| Browser | `index.html` herunterladen und per Doppelklick öffnen (Windows, macOS, Linux) |
-| Windows-Programm | Ordner [`windows/`](windows) bauen, siehe unten, oder fertige Version aus den Releases |
-| Online | Mit GitHub Pages (Settings → Pages → Branch `main`, Ordner `/`) ist das Labor direkt unter der Pages-Adresse erreichbar |
+Alles liegt im Ordner [`download/`](download). Wähle, was zu dir passt:
+
+| Datei | Für wen | So geht's |
+|---|---|---|
+| [`Schul-Physiklabor-Windows.zip`](download/Schul-Physiklabor-Windows.zip) | Windows 10 und 11 | Zip entpacken, `Schul-Physiklabor.exe` doppelklicken. Mit Anleitung (LIESMICH.txt), keine Installation nötig. |
+| [`Schul-Physiklabor.exe`](download/Schul-Physiklabor.exe) | Windows 10 und 11 | Nur das Programm, ohne Zip. Herunterladen und doppelklicken. |
+| [`Schul-Physiklabor.html`](download/Schul-Physiklabor.html) | jeder Computer und jedes Tablet mit aktuellem Browser | Herunterladen und per Doppelklick im Browser öffnen. Läuft offline. |
+| [`Schul-Physiklabor_Handbuch.pdf`](download/Schul-Physiklabor_Handbuch.pdf) | alle | Ausführliches Handbuch mit 62 Seiten und klickbarer Navigationsleiste, verständlich auch für Schülerinnen und Schüler |
+
+Windows-SmartScreen kann beim ersten Start der .exe warnen, weil sie nicht digital signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+**Online nutzen:** Mit GitHub Pages (Settings → Pages → Branch `main`, Ordner `/`) ist das Labor direkt unter der Pages-Adresse erreichbar, ohne Download.
 
 Schaltungen lassen sich als `.json` exportieren und importieren, zum Beispiel um Aufgaben für die Klasse vorzubereiten.
+
+## Handbuch
+
+[`Schul-Physiklabor_Handbuch.pdf`](download/Schul-Physiklabor_Handbuch.pdf) erklärt in 20 Kapiteln alle Funktionen mit Bildschirmfotos: Programm starten, Bildschirm, erste Schaltung, Bauteile bearbeiten, Ansichten, Messen, Messwerte auswerten, Aufgaben und Fehlersuche, Farbcode, Speichern, Physik mit dem Labor, Elektronik, Arduino, Sicherheit, Problemlösungen, Bauteil-Lexikon (alle 80 Bauteile), Beispielschaltungen (alle 58), Fachbegriffe und Hinweise für Lehrkräfte. Jede Seite hat links eine Navigationsleiste zum Anklicken.
 
 ## Arbeitsheft
 
