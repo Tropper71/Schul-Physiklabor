@@ -1,9 +1,12 @@
-# Erstellt automatisch ein GitHub-Release, sobald eine Versionsmarke (z. B. v1.0) hochgeladen wird.
+# Erstellt automatisch ein GitHub-Release, sobald die Datei VERSION auf main geändert
+# oder eine Versionsmarke (z. B. v1.1) hochgeladen wird.
 # Baut das Windows-Programm aus index.html und hängt .exe, .zip, .html und Handbuch an.
 name: Release
 
 on:
   push:
+    branches: [main]
+    paths: ['VERSION']
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -17,10 +20,15 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Versionsmarke bestimmen
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then T="${{ github.event.inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then T="${{ github.ref_name }}"
+          else T="v$(tr -d ' \r\n' < VERSION)"; fi
+          echo "TAG=$T" >> "$GITHUB_ENV"; echo "Release: $T"
 
       - uses: actions/setup-go@v5
         with:

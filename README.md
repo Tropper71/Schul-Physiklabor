@@ -65,6 +65,10 @@ Das erzeugt `windows/Schul-Physiklabor.exe`. Das Programm enthält `index.html`,
 
 Symbol, Wortmarke (hell und dunkel) und das Titelbild `banner` liegen in [`logo/`](logo) als SVG und PNG.
 
+## Neue Version veröffentlichen
+
+Die Versionsnummer steht in der Datei [`VERSION`](VERSION). Wird sie auf `main` geändert (zum Beispiel auf `1.1`), baut GitHub Actions automatisch das Windows-Programm und legt unter **Releases** die Version `v1.1` an, mit Zip, .exe, .html, Handbuch und Arbeitsheften.
+
 ## Lizenz
 
 [CC0 1.0 Universal](LICENSE): frei verwendbar, auch ohne Namensnennung.
