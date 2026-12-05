@@ -1,0 +1,38 @@
+Schul-Physiklabor - portable Windows-Version
+================================================
+
+Start
+-----
+Doppelklick auf "Schul-Physiklabor.exe".
+Das Labor öffnet sich als eigenes, maximiertes Fenster (Microsoft Edge im
+App-Modus, ersatzweise Google Chrome oder der Standardbrowser).
+Keine Installation, keine Administratorrechte nötig.
+Läuft unter Windows 10 und 11.
+
+Daten
+-----
+Beim ersten Start entsteht neben der .exe der Ordner
+"Schul-Physiklabor-Daten". Dort merkt sich das Labor die zuletzt
+bearbeitete Schaltung. Der ganze Ordner kann auf einen USB-Stick kopiert
+und an jedem Windows-PC gestartet werden.
+Ist der Ordner schreibgeschützt (z. B. Netzlaufwerk), werden die Daten unter
+%LOCALAPPDATA%\Schul-Physiklabor abgelegt.
+
+Schaltungen weitergeben: "Exportieren" speichert eine .json-Datei,
+"Importieren" lädt sie wieder. Ist eine Aufgabe gestartet, wird sie mit
+gespeichert (Aufgaben für die Klasse vorbereiten).
+Messwerttabellen speichert "CSV speichern" als .csv-Datei für Excel oder
+LibreOffice Calc.
+
+Hinweise
+--------
+- Windows-SmartScreen: Die .exe ist nicht digital signiert. Beim ersten Start
+  kann "Der Computer wurde durch Windows geschützt" erscheinen.
+  Dann "Weitere Informationen" und "Trotzdem ausführen" wählen.
+  Auf Schulrechnern muss die IT die Datei ggf. freigeben.
+- Windows merkt sich Programmsymbole. Zeigt der Explorer noch das alte Symbol,
+  hilft es, die .exe einmal umzubenennen oder neu zu entpacken.
+- Alles läuft offline. Nur das Laden von HEX-Dateien (Arduino-Emulation des
+  ATmega328P) braucht beim ersten Mal eine Internetverbindung.
+- Ohne .exe: "Schul-Physiklabor.html" per Doppelklick im Browser öffnen
+  funktioniert ebenfalls (auch unter macOS und Linux).
