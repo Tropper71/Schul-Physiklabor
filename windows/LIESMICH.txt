@@ -36,3 +36,6 @@ Hinweise
   ATmega328P) braucht beim ersten Mal eine Internetverbindung.
 - Ohne .exe: "Schul-Physiklabor.html" per Doppelklick im Browser öffnen
   funktioniert ebenfalls (auch unter macOS und Linux).
+
+Idee und Inhalte - Ralf Gehrke
+https://github.com/Tropper71/Schul-Physiklabor

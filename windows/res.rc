@@ -12,6 +12,8 @@ BEGIN
     BLOCK "040704B0"
     BEGIN
       VALUE "FileDescription", "Schul-Physiklabor"
+      VALUE "CompanyName", "Ralf Gehrke"
+      VALUE "LegalCopyright", "Idee und Inhalte - Ralf Gehrke, CC0 1.0"
       VALUE "FileVersion", "1.0.0.0"
       VALUE "InternalName", "Schul-Physiklabor"
       VALUE "OriginalFilename", "Schul-Physiklabor.exe"

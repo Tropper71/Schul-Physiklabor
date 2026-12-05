@@ -2,6 +2,8 @@
 
 # Schul-Physiklabor
 
+**Idee und Inhalte - Ralf Gehrke**
+
 Virtuelles Physiklabor für den Physikunterricht der Klassen 7 bis 10, ausgerichtet am Rahmenlehrplan Sek I Berlin-Brandenburg.
 Schaltungen werden in einer **Bauteilansicht** (realistische Bauteile und Messgeräte) oder in **Schaltzeichen nach DIN** aufgebaut und in Echtzeit simuliert.
 
@@ -72,3 +74,5 @@ Die Versionsnummer steht in der Datei [`VERSION`](VERSION). Wird sie auf `main` 
 ## Lizenz
 
 [CC0 1.0 Universal](LICENSE): frei verwendbar, auch ohne Namensnennung.
+
+Idee und Inhalte - Ralf Gehrke
