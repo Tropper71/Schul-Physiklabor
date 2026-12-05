@@ -1,4 +1,4 @@
-<p align="center"><img src="logo/logo-hell.png" alt="Schul-Physiklabor" width="420"></p>
+<p align="center"><img src="logo/banner.png" alt="Schul-Physiklabor: Experimentieren, Messen, Verstehen" width="100%"></p>
 
 # Schul-Physiklabor
 
@@ -52,7 +52,7 @@ Das erzeugt `windows/Schul-Physiklabor.exe`. Das Programm enthält `index.html`,
 
 ## Logo
 
-Symbol und Wortmarke in hell und dunkel liegen in [`logo/`](logo) als SVG und PNG.
+Symbol, Wortmarke (hell und dunkel) und das Titelbild `banner` liegen in [`logo/`](logo) als SVG und PNG.
 
 ## Lizenz
 
