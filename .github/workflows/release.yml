@@ -41,7 +41,7 @@ jobs:
           (cd out && zip -qr Schul-Physiklabor-Windows.zip Schul-Physiklabor)
           cp windows/Schul-Physiklabor.exe out/
           cp index.html out/Schul-Physiklabor.html
-          cp download/Schul-Physiklabor_Handbuch.pdf out/
+          cp download/Schul-Physiklabor_Handbuch.pdf arbeitsheft/*.pdf out/
           ls -la out
 
       - name: Release anlegen
@@ -59,13 +59,16 @@ jobs:
           | **Schul-Physiklabor.exe** | Windows-Programm einzeln |
           | **Schul-Physiklabor.html** | jeder Computer und jedes Tablet: im Browser öffnen, läuft offline |
           | **Schul-Physiklabor_Handbuch.pdf** | Handbuch mit klickbarer Navigationsleiste |
+          | **Schul-Physiklabor_Arbeitsheft.pdf** | Arbeitsheft farbig, Bauteilansicht |
+          | **Schul-Physiklabor_Arbeitsheft_SW.pdf** | Arbeitsheft schwarz-weiß mit Schaltzeichen |
+          | **Schul-Physiklabor_Loesungsheft.pdf** | Lösungen in Rot |
 
           Hinweis: Windows-SmartScreen kann beim ersten Start warnen, weil die .exe nicht digital signiert ist. „Weitere Informationen“ → „Trotzdem ausführen“.
           NOTES
           sed -i 's/^          //' notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf --clobber
+            gh release upload "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf out/Schul-Physiklabor_Arbeitsheft.pdf out/Schul-Physiklabor_Arbeitsheft_SW.pdf out/Schul-Physiklabor_Loesungsheft.pdf --clobber
           else
-            gh release create "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf \
+            gh release create "$TAG" out/Schul-Physiklabor-Windows.zip out/Schul-Physiklabor.exe out/Schul-Physiklabor.html out/Schul-Physiklabor_Handbuch.pdf out/Schul-Physiklabor_Arbeitsheft.pdf out/Schul-Physiklabor_Arbeitsheft_SW.pdf out/Schul-Physiklabor_Loesungsheft.pdf \
               --title "Schul-Physiklabor ${TAG#v}" --notes-file notes.md --target "$GITHUB_SHA"
           fi
