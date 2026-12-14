@@ -44,7 +44,7 @@ Schaltungen lassen sich als `.json` exportieren und importieren, zum Beispiel um
 
 ## Arbeitsheft
 
-Im Ordner [`arbeitsheft/`](arbeitsheft) liegen drei PDFs mit je 43 Seiten (39 Aufgaben, verlinktes Inhaltsverzeichnis):
+Im Ordner [`arbeitsheft/`](arbeitsheft) liegen drei PDFs mit je 44 Seiten (40 Aufgaben, verlinktes Inhaltsverzeichnis):
 
 | Datei | Inhalt |
 |---|---|
