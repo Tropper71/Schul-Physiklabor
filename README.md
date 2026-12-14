@@ -30,7 +30,7 @@ Alles liegt im Ordner [`download/`](download). Wähle, was zu dir passt:
 | [`Schul-Physiklabor-Windows.zip`](download/Schul-Physiklabor-Windows.zip) | Windows 10 und 11 | Zip entpacken, `Schul-Physiklabor.exe` doppelklicken. Mit Anleitung (LIESMICH.txt), keine Installation nötig. |
 | [`Schul-Physiklabor.exe`](download/Schul-Physiklabor.exe) | Windows 10 und 11 | Nur das Programm, ohne Zip. Herunterladen und doppelklicken. |
 | [`Schul-Physiklabor.html`](download/Schul-Physiklabor.html) | jeder Computer und jedes Tablet mit aktuellem Browser | Herunterladen und per Doppelklick im Browser öffnen. Läuft offline. |
-| [`Schul-Physiklabor_Handbuch.pdf`](download/Schul-Physiklabor_Handbuch.pdf) | alle | Ausführliches Handbuch mit 62 Seiten und klickbarer Navigationsleiste, verständlich auch für Schülerinnen und Schüler |
+| [`Schul-Physiklabor_Handbuch.pdf`](download/Schul-Physiklabor_Handbuch.pdf) | alle | Ausführliches Handbuch mit 63 Seiten und klickbarer Navigationsleiste, verständlich auch für Schülerinnen und Schüler |
 
 Windows-SmartScreen kann beim ersten Start der .exe warnen, weil sie nicht digital signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
 

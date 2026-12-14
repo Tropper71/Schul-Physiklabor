@@ -205,6 +205,14 @@ table.mtab td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .param .u{color:var(--muted);font-size:12.5px;margin-left:4px}
 .param input[type=range]{width:100%;accent-color:var(--accent)}
 .param select{min-height:30px;padding:3px 8px}
+.wcols{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.wc{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--wc);cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.wc.auto{background:var(--board);color:var(--muted);font-weight:700;font-size:12px}
+.wc[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.wopts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.wopts .btn{min-height:30px;padding:3px 10px;font-size:13px}
+.wnew{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--muted)}
+.wnew input{accent-color:var(--accent)}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
 .read{border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}
 .read dt{color:var(--muted)}
@@ -1675,6 +1683,7 @@ function makeComp(type, a, b, p){
   if(type==='arduino' && c.p.usb === undefined) c.p.usb = true;
   if(type==='lcd' || type==='lcdi2c') c.lcd = lcdNew(type==='lcdi2c');
   if(type==='servo'){ c.ang = 90; c.target = 90; }
+  if(type==='wire' && wireColorNew && !c.p.color) c.p.color = wireColorNew;
   if(type==='bulb' && p && p.R && !p.Un){ c.p.Un = 9; c.p.In = 9/p.R; delete c.p.R; }
   c.th = 0; c.heat = 0; c.broken = false; c.shortT = 0; c.relOn = false; c.tsw = 0; c.iL = 0;
   if(d.multi){ c.pos=[a[0],a[1]]; c.rot = b||0; }
@@ -4260,6 +4269,21 @@ const haloCol = () => settings.view==='real' ? 'rgba(255,255,255,.92)' : col.boa
 const MAT = '#1e5a46', MAT_LINE = '#2a6b56', MAT_LINE2 = '#347a63', METAL = '#b9c0c6';
 // Kabelfarben ohne Rot- und Blautöne, damit Strompfeile (rot) und Elektronen (blau) gut sichtbar bleiben
 const WIRE_COLS = ['#2a2e33','#e9ecef','#7b858e','#e8c13a','#3f4a54','#cfd5da'];
+// Kabelfarben zum Selbstwählen (übersichtlichere Schaltungen)
+const WIRE_PAL = [['schwarz','#22262b'],['rot','#d8312b'],['blau','#1f5fd6'],['gelb','#f2c314'],['grün','#2a9a46'],
+  ['orange','#f0861a'],['violett','#8c45c8'],['braun','#8a5a2b'],['grau','#8b949d'],['weiß','#f4f6f8'],['grün-gelb','pe']];
+const wireHex = c => { const e = WIRE_PAL.find(w => w[0] === c.p.color); return e ? e[1] : null; };
+let wireColorNew = null;   // Farbe für neu gezogene Kabel (null = automatisch)
+function wireNet(c0){       // alle Kabel, die direkt (Ende an Ende) mit c0 verbunden sind
+  const ws = comps.filter(c => c.type === 'wire'), seen = new Set([c0]), q = [c0];
+  while(q.length){ const c = q.pop(); const ks = [key(c.a), key(c.b)];
+    for(const w of ws) if(!seen.has(w) && (ks.includes(key(w.a)) || ks.includes(key(w.b)))){ seen.add(w); q.push(w); } }
+  return [...seen];
+}
+function strokePE(L, w){     // grün-gelb gestreift
+  ctx.strokeStyle = '#2a9a46'; ctx.lineWidth = w; line(0,0,L,0);
+  ctx.save(); ctx.setLineDash([7,7]); ctx.strokeStyle = '#f2c314'; ctx.lineWidth = w; line(0,0,L,0); ctx.restore();
+}
 const BAND = ['#1b1b1b','#7a4a1e','#d0302a','#ef7d1a','#f2d21b','#2f9a3e','#2f5fc8','#8a45c2','#8c8c8c','#f4f4f4'];
 const BAND_NAME = ['schwarz','braun','rot','orange','gelb','grün','blau','violett','grau','weiß'];
 function colorCode(R){
@@ -4296,9 +4320,9 @@ function drawReal(c, g){
   const m = g.L/2, bw = DEF[t].body;
   ctx.save(); ctx.translate(g.ax, g.ay); ctx.rotate(g.ang); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if(t === 'wire'){
-    const wc = WIRE_COLS[c.id % WIRE_COLS.length];
+    const wc = wireHex(c) || WIRE_COLS[c.id % WIRE_COLS.length];
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 8; line(0,1,g.L,1);
-    ctx.strokeStyle = wc; ctx.lineWidth = 6; line(0,0,g.L,0);
+    if(wc === 'pe') strokePE(g.L, 6); else { ctx.strokeStyle = wc; ctx.lineWidth = 6; line(0,0,g.L,0); }
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.4; line(3,-1.6,g.L-3,-1.6);
     ctx.fillStyle = METAL; circle(0,0,2.6,true); circle(g.L,0,2.6,true);
     ctx.restore(); return true;
@@ -4483,7 +4507,11 @@ function drawComp(c, g){
   ctx.save(); ctx.translate(g.ax,g.ay); ctx.rotate(g.ang);
   ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.strokeStyle = col.copper; ctx.lineWidth = c.type==='wire'?4:3;
-  if(c.type==='wire'){ line(0,0,g.L,0); ctx.restore(); return; }
+  if(c.type==='wire'){ const wc = wireHex(c);
+    if(!wc) line(0,0,g.L,0);
+    else { ctx.strokeStyle = col.ink; ctx.globalAlpha = .55; ctx.lineWidth = 6; line(0,0,g.L,0); ctx.globalAlpha = 1;
+      if(wc === 'pe') strokePE(g.L, 4); else { ctx.strokeStyle = wc; ctx.lineWidth = 4; line(0,0,g.L,0); } }
+    ctx.restore(); return; }
   line(0,0,m-half,0); line(m+half,0,g.L,0);
   ctx.translate(m,0); ctx.scale(s,s);
   ctx.strokeStyle = col.ink; ctx.fillStyle = col.board; ctx.lineWidth = 2.4;
@@ -5428,6 +5456,13 @@ function renderInspector(){
       <span><input type="number" id="n_${q.k}" step="any" value="${+(v*sc).toPrecision(4)}"><span class="u">${q.unit}</span></span></div>
       <input type="range" id="r_${q.k}" min="0" max="1000" value="${sliderPos(q,v)}"></div>`;
   }
+  if(c.type==='wire'){
+    h += `<div class="param"><label>Kabelfarbe</label><div class="wcols" role="group" aria-label="Kabelfarbe">
+      <button class="wc auto" data-wc="" aria-pressed="${!c.p.color}" title="automatisch">A</button>${WIRE_PAL.map(([n,x]) =>
+      `<button class="wc" data-wc="${n}" aria-pressed="${c.p.color===n}" title="${n}" style="--wc:${x==='pe'?'repeating-linear-gradient(45deg,#2a9a46 0 5px,#f2c314 5px 10px)':x}"></button>`).join('')}</div>
+      <div class="wopts"><button class="btn" id="aWNet" title="alle Kabel, die direkt mit diesem verbunden sind">Ganze Leitung färben</button>
+      <label class="wnew"><input type="checkbox" id="aWNew"${wireColorNew && wireColorNew===c.p.color?' checked':''}> Neue Kabel in dieser Farbe</label></div></div>`;
+  }
   h += `<div class="actions">`;
   if(c.type==='switch') h += `<button class="btn primary" id="aSw">${c.p.closed?'Öffnen':'Schließen'}</button>`;
   if(c.type==='logicIn') h += `<button class="btn primary" id="aIn">Auf ${c.p.on?'0':'1'} schalten</button>`;
@@ -5491,6 +5526,12 @@ function renderInspector(){
   on('aRep', () => { c.broken=false; c.th=0; c.heat=0; renderInspector(); });
   on('aDis', () => { c.st.v=0; });
   on('aCode', () => openCode(c));
+  if(c.type==='wire'){
+    box.querySelectorAll('.wc').forEach(b => b.onclick = () => { c.p.color = b.dataset.wc || undefined; if(!c.p.color) delete c.p.color;
+      const nw = document.getElementById('aWNew'); if(nw && nw.checked) wireColorNew = c.p.color || null; save(); renderInspector(); });
+    on('aWNet', () => { for(const w of wireNet(c)){ if(c.p.color) w.p.color = c.p.color; else delete w.p.color; } save(); });
+    const nw = document.getElementById('aWNew'); if(nw) nw.onchange = () => { wireColorNew = nw.checked ? (c.p.color || null) : null; };
+  }
   on('aBlocks', () => openBlocks(c));
   on('aUsb', () => { c.p.usb = c.p.usb === false; save(); renderInspector(); });
   const sendSer = () => { const e = document.getElementById('serIn'); if(!e || !c.ard) return; c.ard.rx += e.value + '\n'; e.value = ''; };
@@ -5796,6 +5837,7 @@ const HELP = [
 <ul><li><b>Antippen</b> öffnet rechts das <b>Datenblatt</b>: Dort änderst du Werte (z. B. den Widerstand) und liest Spannung, Stromstärke und Leistung ab.</li>
 <li><b>In der Mitte ziehen</b> verschiebt das Bauteil. <b>Am Ende ziehen</b> verlängert es oder hängt es um.</li>
 <li><b>Drehen</b> mit der Taste <kbd>R</kbd> oder der Schaltfläche „Drehen“. „Umdrehen“ vertauscht die beiden Anschlüsse.</li>
+<li><b>Kabelfarbe:</b> Kabel antippen und im Datenblatt eine Farbe wählen, zum Beispiel Rot für Plus und Blau für Minus. „Ganze Leitung färben“ übernimmt die Farbe für alle direkt verbundenen Kabel. Mit „Neue Kabel in dieser Farbe“ bekommen alle danach gezogenen Kabel diese Farbe. „A“ stellt wieder die automatische Farbe ein.</li>
 <li><b>Löschen</b>: zurück auf die Bauteilleiste ziehen, die Taste <kbd>Entf</kbd> drücken oder „Löschen“ im Datenblatt.</li>
 <li>Schalter, Taster, Wechselschalter und Logikeingänge schaltest du durch <b>Antippen auf dem Brett</b>.</li></ul>
 <h3>4. Speichern und weitergeben</h3>
