@@ -13,7 +13,7 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Schul-Physiklabor"
       VALUE "CompanyName", "Ralf Gehrke"
-      VALUE "LegalCopyright", "Idee & Planung - Ralf Gehrke, CC0 1.0"
+      VALUE "LegalCopyright", "Idee & Inhalte - Ralf Gehrke, CC0 1.0"
       VALUE "FileVersion", "1.0.0.0"
       VALUE "InternalName", "Schul-Physiklabor"
       VALUE "OriginalFilename", "Schul-Physiklabor.exe"

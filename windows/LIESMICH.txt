@@ -37,5 +37,5 @@ Hinweise
 - Ohne .exe: "Schul-Physiklabor.html" per Doppelklick im Browser öffnen
   funktioniert ebenfalls (auch unter macOS und Linux).
 
-Idee & Planung - Ralf Gehrke
+Idee & Inhalte - Ralf Gehrke
 https://github.com/Tropper71/Schul-Physiklabor
