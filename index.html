@@ -1276,6 +1276,21 @@ function buildBlocksAmpel(){
   const R = buildArduinoTrafficLight().map(r => r[0]==='arduino' ? ['arduino', r[1], r[2], r[3], {blocksEx:1}] : r);
   return R;
 }
+
+function buildMcb(){
+  // Sicherungsautomat senkrecht wie im Sicherungskasten: Einspeisung oben, Abgang unten
+  const R = [];
+  R.push(['mains',3,10,0],['mcb',7,3,7,7,{In:'16',on:true}],
+    ['switch',10,7,10,10,{closed:false}],
+    ['switch',13,7,13,10,{closed:true}],['appliance',15,11,0,{P:2000}],
+    ['switch',20,7,20,10,{closed:true}],['appliance',22,11,0,{P:2000}],
+    ['switch',27,7,27,10,{closed:false}],['appliance',29,11,0,{P:3000}]);
+  WR(R,5,9,5,3); WR(R,5,3,7,3);
+  WR(R,7,7,10,7); WR(R,10,7,13,7); WR(R,13,7,20,7); WR(R,20,7,27,7);
+  WR(R,5,10,6,10); WR(R,6,10,6,14); WR(R,6,14,10,14); WR(R,10,14,12,14); WR(R,12,14,19,14); WR(R,19,14,26,14);
+  WR(R,10,10,10,14); WR(R,13,11,12,11); WR(R,12,11,12,14); WR(R,20,11,19,11); WR(R,19,11,19,14); WR(R,27,11,26,11); WR(R,26,11,26,14);
+  return R;
+}
 function buildRcd(){
   const R = [];
   R.push(['mains',3,6,0],['fuse',5,5,9,5,{Imax:16}],['rcd',11,6,0],['appliance',18,6,0,{P:2000}],['switch',12,10,15,10,{closed:true}],['person',19,10,19,14,{R:1000}],['earth',19,14,0]);
@@ -1538,6 +1553,7 @@ const PRESETS = [
   {name:'Arduino: Schrittmotor', c:buildStepper()},
   {name:'Arduino: Melodie mit Lautsprecher', c:buildSpeaker()},
   {name:'Schutzleiter und FI-Schutzschalter', c:buildRcd()},
+  {name:'Sicherungsautomat B16: Überlast und Kurzschluss', c:buildMcb()},
   {name:'Arduino mit Blöcken: Ampel', c:buildBlocksAmpel()},
 ];
 
@@ -4506,6 +4522,67 @@ function drawRealMulti(c, u){
   ICON.button = `<line class="lead" x1="4" y1="20" x2="14" y2="20" stroke-width="2.5"/><line class="lead" x1="42" y1="20" x2="52" y2="20" stroke-width="2.5"/><circle cx="14" cy="20" r="2.3" fill="currentColor"/><circle cx="42" cy="20" r="2.3" fill="currentColor"/><line x1="14" y1="20" x2="40" y2="11" stroke="currentColor" stroke-width="2"/><line x1="27" y1="15.5" x2="27" y2="5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/><path d="M22 7V3h10v4" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
   ICON.person = L2(14,42)+`<rect x="14" y="9" width="28" height="10" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="28" cy="3.5" r="2.3" fill="currentColor"/>`;
 }
+
+/* ---------- Sicherungsautomat (Leitungsschutzschalter, Charakteristik B) ---------- */
+// Modell nach DIN EN 60898-1, Typ B:
+//  thermisch (Bimetall): 1,13 · In löst nicht aus, 1,45 · In löst sicher aus (< 1 h), 2,55 · In nach etwa 20 s
+//  magnetisch (Spule):  Auslösung innerhalb 0,1 s zwischen 3 und 5 · In, im Modell bei 4 · In
+const MCB_TAU = 105, MCB_K0 = 1.13*1.13;
+Object.assign(DEF, {
+  mcb:{name:'Sicherungsautomat', body:44, params:{In:'16', on:true},
+    desc:'Leitungsschutzschalter (LS-Schalter) mit Charakteristik B, wie im Sicherungskasten. Er schützt die Leitungen vor Überhitzung. Bei Überlast erwärmt sich ein Bimetallstreifen und schaltet verzögert ab: bei 1,45-fachem Nennstrom nach einigen Minuten, bei 2,55-fachem nach etwa 20 Sekunden. Bei Kurzschluss (ab dem 3- bis 5-fachen Nennstrom) reißt ein Elektromagnet die Kontakte sofort auf. Der Kipphebel springt dabei nach unten. Ist die Ursache behoben, schaltest du ihn durch Antippen wieder ein.',
+    ui:[{k:'In',label:'Nennstrom In',choice:[['10','10 A'],['16','16 A'],['20','20 A'],['25','25 A'],['32','32 A']]}],
+    stamp(c, S){ const g = c.p.on === false ? 1e-9 : 1/0.005; c._g = g; c._J = 0; S.addG(c.n[0], c.n[1], g); },
+    post(c, h){
+      acc(c, 'i', c.I || 0, h);
+      if(c.p.on === false){ c.th = Math.max(0, (c.th || 0) - h/60); return; }
+      const In = +c.p.In, I = rmsOf(c, 'i'), k = I / In;
+      c.th = Math.max(0, (c.th || 0) + h*(k*k - MCB_K0)/MCB_TAU);
+      if(I >= 4*In || Math.abs(c.I || 0) >= 4*In*Math.SQRT2){ DEF.mcb.trip(c, 'Kurzschluss: magnetische Auslösung bei '+fmt(Math.max(I, Math.abs(c.I||0)/Math.SQRT2),'A',true)); }
+      else if(c.th >= 1){ DEF.mcb.trip(c, 'Überlast: thermische Auslösung bei '+fmt(I,'A',true)); }
+    },
+    trip(c, why){ c.p.on = false; c.why = why; c.th = Math.min(c.th || 0, 1); toast('Sicherungsautomat B'+c.p.In+' hat ausgelöst. '+why+'.', 4500, 2); renderInspector(); save(); },
+    tap(c){ if(c.p.on === false){ c.p.on = true; c.why = ''; c.th = Math.min(c.th || 0, 0.6); } else c.p.on = false; },
+    buttons:c => [['aMcb', c.p.on === false ? 'Einschalten' : 'Ausschalten', () => DEF.mcb.tap(c), 'primary']],
+    label:c => 'B'+c.p.In + (c.p.on === false ? ' · aus' : ''),
+    labelWS:c => 'B'+c.p.In,
+    read:c => { const In = +c.p.In, I = rmsOf(c, 'i');
+      return [['Nennstrom I<sub>n</sub>', In+' A'], ['Charakteristik', 'B'], ['Magnetische Auslösung', 'ab '+(3*In)+' bis '+(5*In)+' A'],
+        ['Stromstärke (eff.)', z0f(I,'A')], ['Auslastung I / I<sub>n</sub>', num(100*I/In,0)+' %'], ['Erwärmung Bimetall', num(100*Math.min(1, c.th || 0),0)+' %'],
+        ['Zustand', c.p.on === false ? (c.why ? 'ausgelöst' : 'ausgeschaltet') : 'eingeschaltet'], ...(c.p.on === false && c.why ? [['Grund', c.why]] : [])]; },
+    sym(c, g){
+      const on = c.p.on !== false;
+      ctx.fillStyle = col.ink; circle(-18,0,2.6,true);
+      ctx.lineWidth = 2.4; if(on) line(-18,0,18,0); else line(-18,0,14,-14);
+      ctx.lineWidth = 2.4; line(18,0,22,0); ctx.lineWidth = 2; line(14,-4,22,4); line(14,4,22,-4);   // Kreuz: Leistungsschaltfunktion
+      const mx = on ? 0 : -2, my = on ? 0 : -7;
+      ctx.save(); ctx.lineWidth = 1.5; ctx.setLineDash([3,3]); line(mx, my, mx, -22); ctx.restore();
+      ctx.fillStyle = col.board; ctx.lineWidth = 2; ctx.fillRect(mx-9,-38,18,16); ctx.strokeRect(mx-9,-38,18,16);
+      utext(g, 'I>', mx, -30, F_UI(10,700), col.ink);
+      ctx.strokeStyle = col.copper; ctx.lineWidth = 3; line(-22,0,-18,0);
+    },
+    real(c, g, H){
+      const on = c.p.on !== false;
+      // Gehäuse (weißer Kunststoff, Klemmen an beiden Enden)
+      H.shadow(); ctx.fillStyle = '#f3f3ef'; rrect(-32,-18,64,36,3); ctx.fill(); H.noShadow();
+      ctx.strokeStyle = '#c3c6c2'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#e4e5e0'; ctx.fillRect(-32,-18,11,36); ctx.fillRect(21,-18,11,36);
+      for(const x of [-26.5, 26.5]){ ctx.fillStyle = '#9aa1a8'; circle(x,0,5,true); ctx.strokeStyle = '#5d646b'; ctx.lineWidth = 1.6; line(x-3,-3,x+3,3); }
+      // Frontplatte mit Kipphebel
+      ctx.fillStyle = '#ebebE6'; rrect(-20,-14,41,28,2); ctx.fill(); ctx.strokeStyle = '#cfd1cc'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#3a3f45'; rrect(-16,-7,20,14,2); ctx.fill();
+      const lx = on ? -16 : -5;                                    // EIN = Hebel zum Anschluss 1 (oben), AUS = Richtung Anschluss 2
+      ctx.fillStyle = '#2c6fd1'; rrect(lx,-6,9,12,2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(lx+1.5,-5,6,2.5);
+      // Schaltstellungsanzeige: rot = EIN, grün = AUS
+      ctx.fillStyle = on ? '#d8312b' : '#2a9a46'; ctx.fillRect(13,-12,5,5);
+      utext(g, on ? 'I' : 'O', 8.5, -9.5, F_UI(7,800), '#4a4f55');
+      utext(g, 'B'+c.p.In, 12.5, 5.5, F_UI(8,800), '#1d2333');
+    }
+  }
+});
+RSZ.mcb = [64, 36, 1.5];
+ICON.mcb = L2(10,46)+`<rect x="10" y="4" width="36" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="18" y="10" width="12" height="8" rx="1" fill="currentColor"/><rect x="33" y="8" width="3" height="4" fill="#d8312b"/><text x="40" y="21" text-anchor="middle" font-size="6" font-weight="800" fill="currentColor" font-family="Barlow,sans-serif">B16</text>`;
+{ const g = GROUPS.find(x => x[0] === 'Haus & Sicherheit'); if(g && !g[1].includes('mcb')) g[1].splice(g[1].indexOf('mains')+1, 0, 'mcb'); }
 function symCoil(x0, x1, n){   // Wicklung aus n Halbkreisen über der Leitung
   const r = (x1 - x0)/(2*n); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x0, 0);
   for(let i = 0; i < n; i++) ctx.arc(x0 + r*(2*i+1), 0, r, Math.PI, 0, false);
@@ -5858,7 +5935,7 @@ const HELP = [
 <h3>4. Speichern und weitergeben</h3>
 <ul><li>Deine Schaltung wird im Browser automatisch gespeichert.</li>
 <li><b>Exportieren</b> speichert sie als Datei, <b>Importieren</b> lädt sie wieder, z. B. um sie abzugeben.</li></ul>
-<div class="tip"><b>Ausprobieren:</b> Unter <b>Beispiel laden</b> findest du 58 fertige Schaltungen. In der Hilfe unter <a href="#" data-go="beispiele">Beispiele</a> sind sie nach Themen sortiert.</div>
+<div class="tip"><b>Ausprobieren:</b> Unter <b>Beispiel laden</b> findest du 59 fertige Schaltungen. In der Hilfe unter <a href="#" data-go="beispiele">Beispiele</a> sind sie nach Themen sortiert.</div>
 <p class="credit">Schul-Physiklabor · Idee &amp; Planung - Ralf Gehrke</p>`},
 
   {id:'bedienung', title:'Bedienung', html:`
@@ -6166,6 +6243,7 @@ void loop() {
 </tbody></table>
 <h3>Schutzmaßnahmen im Haus</h3>
 <ul><li><b>Sicherung:</b> schaltet bei zu großer Stromstärke ab (Überlast, Kurzschluss) und schützt die Leitungen vor Brand.</li>
+<li><b>Sicherungsautomat (Leitungsschutzschalter):</b> ersetzt im Haus die Schmelzsicherung. Die Aufschrift B16 bedeutet Charakteristik B und Nennstrom 16 A. Bei Überlast schaltet ein Bimetall verzögert ab, bei Kurzschluss ein Elektromagnet sofort. Danach wird er einfach wieder eingeschaltet. Ausprobieren: Beispiel „Sicherungsautomat B16: Überlast und Kurzschluss“.</li>
 <li><b>Schutzleiter (PE, grün-gelb):</b> verbindet Metallgehäuse mit der Erde. Bei einem Fehler fließt der Strom über ihn ab, und die Sicherung oder der FI-Schalter löst aus.</li>
 <li><b>FI-Schutzschalter:</b> vergleicht hin- und zurückfließenden Strom. Fließen mehr als 30 mA woanders ab, z. B. durch einen Menschen, trennt er in wenigen Millisekunden.</li></ul>
 <p>Im Beispiel <a href="#" data-load="Schutzleiter">Schutzleiter und FI-Schutzschalter</a> kannst du einen Isolationsfehler einbauen und den Schutzleiter unterbrechen.</p>
@@ -6214,7 +6292,7 @@ const HELP_GROUPS = [
   ['ICs', /^(NE555|Operationsverstärker)/],
   ['Arduino', /^(Ampel mit Arduino|Arduino)/],
   ['Messen und Aufbau', /^(Oszilloskop|Steckbrett|Kennlinie)/],
-  ['Sicherheit', /^(Schutzleiter)/],
+  ['Sicherheit', /^(Schutzleiter|Sicherungsautomat)/],
 ];
 const helpModal = $('#helpModal'), helpBody = $('#helpBody'), helpNav = $('#helpNav'), helpSearch = $('#helpSearch');
 let helpCur = 'start';
