@@ -9,6 +9,15 @@ Schaltungen werden in einer **Bauteilansicht** (realistische Bauteile und Messge
 
 **Die gesamte Anwendung ist eine einzige Datei: [`index.html`](index.html).** Sie läuft offline in jedem aktuellen Browser, ohne Installation.
 
+## Online starten
+
+<img src="logo/qr-online.svg" alt="QR-Code zur Online-Version" width="140" align="right">
+
+**[tropper71.github.io/Schul-Physiklabor](https://tropper71.github.io/Schul-Physiklabor/)**
+
+Direkt im Browser, ohne Download. Mit Handy oder Tablet den QR-Code scannen. Die Online-Version ist immer die neueste.
+<br clear="right">
+
 ## Inhalte
 
 - **Stromkreise:** Reihen- und Parallelschaltung, Schalter, Wechselschaltung, Sicherung, FI-Schutzschalter und Schutzleiter
