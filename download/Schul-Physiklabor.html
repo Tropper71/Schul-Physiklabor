@@ -3082,7 +3082,7 @@ Object.assign(DEF2, {
     stamp(c, S){ const [L, N, PE] = c.n, g = c.on===false ? 1e-9 : c.p.P/(230*230); S.addG(L, N, g); S.addG(PE, N, 1e-9); },
     post(c, h){ if(c.T === undefined) DEF.kettle.reset(c);
       const v = c.pv[0] - c.pv[1], p = c.on===false ? 0 : v*v*c.p.P/(230*230); acc(c, 'p', p, h);
-      c.E += p*h; if(c.on !== false) c.t += h;
+      c.E += p*h; if(Math.abs(v) > 5) c._vt = simT; if(c.on !== false && simT - (c._vt ?? -1) < 0.03) c.t += h;
       const Cw = c.p.m*C_W, Ck = 400, loss = 1.2*(c.T - 20);    // Gefäß 400 J/K, Wärmeabgabe an die Luft 1,2 W/K
       const dT = (p - loss)*h/(Cw + Ck); c.T = Math.min(100, c.T + dT); c.Qw = Cw*(c.T - 20);
       if(c.T >= 100 && c.on !== false){ c.on = false; c.boil = true; toast('Wasserkocher: Das Wasser kocht, er schaltet ab.', 3000, 1); } },
@@ -5932,8 +5932,10 @@ optV.checked = settings.values; setMode(settings.mode); setView(settings.view);
 requestAnimationFrame(() => { resize(); resizeChart(); fitView(); });
 let last = performance.now(), frame = 0;
 function loop(now){
-  const dt = Math.min(0.05, (now-last)/1000); last = now; frame++;
-  if(!settings.paused){ step(dt); recordMeters(); recordXY(); }
+  // Simulationszeit = echte Zeit, auch bei niedriger Bildrate: Rückstand in Teilschritten zu je höchstens 0,05 s aufholen (Zeitbudget 40 ms je Bild)
+  let real = Math.min(1, (now-last)/1000); last = now; frame++;
+  const dt = Math.min(0.05, real);
+  if(!settings.paused){ const t0 = performance.now(); do { const d = Math.min(0.05, real); step(d); recordMeters(); recordXY(); real -= d; } while(real > 1e-4 && performance.now() - t0 < 40); }
   render(settings.paused ? 0 : dt*settings.speed, now);
   if(settings.chart) drawChart();
   updateSound();
