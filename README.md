@@ -13,7 +13,8 @@ Schaltungen werden in einer **Bauteilansicht** (realistische Bauteile und Messge
 
 <img src="logo/qr-online.svg" alt="QR-Code zur Online-Version" width="140" align="right">
 
-**[tropper71.github.io/Schul-Physiklabor](https://tropper71.github.io/Schul-Physiklabor/)**
+**[tropper71.github.io/Schul-Physiklabor](https://tropper71.github.io/Schul-Physiklabor/)**  
+Kurzlink: **[tinyurl.com/Schul-Physiklabor](https://tinyurl.com/Schul-Physiklabor)**
 
 Direkt im Browser, ohne Download. Mit Handy oder Tablet den QR-Code scannen. Die Online-Version ist immer die neueste.
 <br clear="right">
