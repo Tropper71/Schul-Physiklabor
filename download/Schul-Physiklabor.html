@@ -119,7 +119,10 @@ button,select{font:inherit;color:var(--ink)}
 .stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;background:var(--board)}
 #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .floating{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
-.floating .btn{width:38px;height:38px;padding:0;font-size:18px;line-height:1}
+.floating .btn{width:38px;height:38px;padding:0;font-size:18px;line-height:1;display:grid;place-items:center}
+.stage:fullscreen{border:0;border-radius:0;width:100vw;height:100vh}
+.stage:-webkit-full-screen{border:0;border-radius:0;width:100vw;height:100vh}
+.stage.fs{position:fixed;inset:0;z-index:900;border:0;border-radius:0;width:auto;height:auto;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--danger);color:var(--panel);font-weight:600;padding:7px 14px;border-radius:8px;font-size:13.5px;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
 .hint{position:absolute;left:10px;bottom:10px;max-width:min(430px,calc(100% - 80px));background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 30px 9px 12px;font-size:12.5px;color:var(--muted);line-height:1.45}
 .hint b{color:var(--ink);font-weight:600}
@@ -441,6 +444,7 @@ ul.res .link{justify-self:start;text-align:left}
         <div class="row">
           <label class="chk"><input type="checkbox" id="optValues" checked> Werte</label>
           <button class="btn" id="chartBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5h14M4 12l3.5-4 3 3 5.5-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Messschreiber</span></button>
+          <button class="btn" id="fsBtn" aria-pressed="false" title="Arbeitsfläche im Vollbild zeigen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Vollbild</span></button>
           <button class="btn" id="fieldBtn" aria-pressed="false" title="Magnetische und elektrische Felder anzeigen (Feldlinien oder Pfeile)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="8" width="7" height="4" fill="currentColor" opacity=".5"/><rect x="10" y="8" width="7" height="4" fill="currentColor"/><path d="M4 7c2-5 10-5 12 0M4 13c2 5 10 5 12 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl">Felder</span></button>
         </div></div>
       <div class="tbreak" aria-hidden="true"></div>
@@ -480,6 +484,7 @@ ul.res .link{justify-self:start;text-align:left}
           <button class="btn" id="zin" aria-label="Vergrößern">+</button>
           <button class="btn" id="zout" aria-label="Verkleinern">−</button>
           <button class="btn" id="zfit" aria-label="Ansicht einpassen" title="Ansicht einpassen">⤢</button>
+          <button class="btn" id="zfs" aria-label="Vollbild" aria-pressed="false" title="Arbeitsfläche im Vollbild zeigen"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
       <section class="chart" id="chartPanel" hidden>
@@ -5798,7 +5803,10 @@ codeArea.addEventListener('keydown', e => {
 
 /* ---------- Ton für Summer ---------- */
 let actx = null; const oscs = new Map();
-document.addEventListener('pointerdown', () => { try{ if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); else if(actx.state==='suspended') actx.resume(); }catch(e){} }, {capture:true});
+function unlockAudio(){ try{ if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){} }
+// Browser erlauben Ton erst nach einer Eingabe; Touch zählt erst beim Loslassen
+for(const ev of ['pointerdown','pointerup','click','keydown','touchend']) document.addEventListener(ev, unlockAudio, {capture:true});
+let soundHint = false;
 function updateSound(){
   const live = new Set();
   for(const bz of comps){
@@ -5806,19 +5814,22 @@ function updateSound(){
     let f = 0;
     if(bz.type==='speaker'){
       if((bz.pk||0) > 2e-3){ for(const ar of comps) if(ar.type==='arduino' && ar.ard) for(let i=0;i<20;i++) if(ar.ard.toneHz[i] > 0) f = ar.ard.toneHz[i];
-        if(!f && bz.fMeas > 15) f = bz.fMeas; }
+        // Frequenzmessung nur ohne Arduino (z. B. NE555); sonst brummen die Melodiepausen beim Ausklingen
+        if(!f && bz.fMeas > 15 && !comps.some(ar => ar.type==='arduino')) f = bz.fMeas; }
     } else if(Math.abs(bz.Iavg||0) > 5e-4){
       if(bz.p.kind==='aktiv') f = Math.abs(bz.dVavg||0) > 2.5 ? 2300 : 0;
       else for(const ar of comps){ if(ar.type!=='arduino' || !ar.ard || !ar.net || !bz.net) continue;
         for(let i=0;i<20;i++) if(ar.ard.toneHz[i] > 0 && (ar.net[i]===bz.net[0] || ar.net[i]===bz.net[1])) f = ar.ard.toneHz[i]; }
     }
     bz.freq = settings.paused ? 0 : f;
+    if(bz.freq > 20 && !settings.sound && !soundHint){ soundHint = true; toast('Hier entsteht ein Ton. Schalte oben „Ton aus“ auf „Ton an“, um ihn zu hören.', 5000, 2); }
     if(!actx) continue;
     let o = oscs.get(bz);
     if(!o){ try{ const osc = actx.createOscillator(), g = actx.createGain(); osc.type = 'square'; g.gain.value = 0; osc.connect(g); g.connect(actx.destination); osc.start(); o = {osc, g}; oscs.set(bz, o); }catch(e){ continue; } }
     const play = settings.sound && bz.freq > 20 && settings.speed === 1;
     if(play) o.osc.frequency.setTargetAtTime(Math.min(bz.freq, 8000), actx.currentTime, 0.004);
-    o.g.gain.setTargetAtTime(play ? 0.035 : 0, actx.currentTime, 0.01);
+    if(play && actx.state==='suspended') try{ actx.resume(); }catch(e){}
+    o.g.gain.setTargetAtTime(play ? (bz.type==='speaker' ? 0.12 : 0.08) : 0, actx.currentTime, 0.01);
   }
   for(const [bz,o] of oscs) if(!live.has(bz)){ try{ o.osc.stop(); }catch(e){} oscs.delete(bz); }
 }
@@ -5894,10 +5905,27 @@ $('#restart').onclick = restart;
 $('#fieldBtn').onclick = () => { settings.field = !settings.field; $('#fieldBtn').setAttribute('aria-pressed', settings.field); $('#fieldMode').hidden = !settings.field; };
 const setFieldMode = m => { settings.fieldMode = m; $('#fmLines').setAttribute('aria-pressed', m==='lines'); $('#fmArrows').setAttribute('aria-pressed', m==='arrows'); };
 $('#fmLines').onclick = () => setFieldMode('lines'); $('#fmArrows').onclick = () => setFieldMode('arrows');
-$('#soundBtn').onclick = () => { settings.sound = !settings.sound; $('#soundBtn').setAttribute('aria-pressed', settings.sound); $('#soundBtn .lbl').textContent = settings.sound ? 'Ton an' : 'Ton aus'; };
+$('#soundBtn').onclick = () => { unlockAudio(); settings.sound = !settings.sound; $('#soundBtn').setAttribute('aria-pressed', settings.sound); $('#soundBtn .lbl').textContent = settings.sound ? 'Ton an' : 'Ton aus'; };
 $('#zin').onclick = () => zoomAt(1.2, W/2, H/2);
 $('#zout').onclick = () => zoomAt(1/1.2, W/2, H/2);
 $('#zfit').onclick = fitView;
+/* ---------- Vollbild der Arbeitsfläche ---------- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fsSync(){ const on = !!fsEl() || stage.classList.contains('fs');
+  for(const b of [$('#fsBtn'), $('#zfs')]) if(b){ b.setAttribute('aria-pressed', on); b.title = on ? 'Vollbild beenden (Esc)' : 'Arbeitsfläche im Vollbild zeigen'; }
+  $('#fsBtn .lbl').textContent = on ? 'Vollbild aus' : 'Vollbild';
+  setTimeout(() => { resize(); fitView(); }, 120); }
+function toggleFull(){
+  if(fsEl()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if(stage.classList.contains('fs')){ stage.classList.remove('fs'); fsSync(); return; }
+  const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  // Ersatz, wenn der Browser echtes Vollbild nicht erlaubt (z. B. in eingebetteten Seiten): Arbeitsfläche füllt das Fenster
+  const fallback = () => { stage.classList.add('fs'); fsSync(); };
+  try{ const r = req ? req.call(stage) : null; if(r && r.catch) r.catch(fallback); else if(!req) fallback(); }catch(e){ fallback(); }
+}
+$('#fsBtn').onclick = toggleFull; $('#zfs').onclick = toggleFull;
+document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+document.addEventListener('keydown', e => { if(e.key==='Escape' && stage.classList.contains('fs')){ stage.classList.remove('fs'); fsSync(); } });
 try{ if(localStorage.getItem('elektrolabor-hint')==='0') $('#hint').hidden=true; }catch(e){}
 $('#hintX').onclick = () => { $('#hint').hidden=true; try{ localStorage.setItem('elektrolabor-hint','0'); }catch(e){} };
 window.addEventListener('keydown', e => {
@@ -5982,7 +6010,8 @@ const HELP = [
 <tr><td><b>Werte</b></td><td>Blendet die Beschriftungen an den Bauteilen ein oder aus.</td></tr>
 <tr><td><b>Messschreiber</b></td><td>Zeichnet die Werte von bis zu vier Messgeräten über die Zeit auf. Als <b>Kennlinie (x-y)</b> trägt er ein Messgerät gegen ein anderes auf. <b>Messwert übernehmen</b> und <b>Tabelle</b> sammeln Messwerte für die Auswertung.</td></tr>
 <tr><td><b>Felder</b></td><td>Zeigt das Magnetfeld (violett) von Magneten und Spulen und das elektrische Feld (orange) geladener Körper, wahlweise als Feldlinien oder Pfeile. Neben stromdurchflossenen Leitern stehen ⊙ (Feld aus dem Bildschirm heraus) und ⊗ (hinein).</td></tr>
-<tr><td><b>Ton</b></td><td>Summer und Lautsprecher sind über den Computer zu hören.</td></tr>
+<tr><td><b>Ton</b></td><td>Summer und Lautsprecher sind über den Computer zu hören. Beim Start ist der Ton aus: auf <b>Ton aus</b> klicken, dann steht dort <b>Ton an</b>.</td></tr>
+<tr><td><b>Vollbild</b></td><td>Zeigt die Arbeitsfläche mit der Schaltung bildschirmfüllend, z. B. für den Beamer. <b>Esc</b> oder das Eckensymbol unten rechts beendet das Vollbild.</td></tr>
 <tr><td><b>Pause</b></td><td>Hält die Simulation an. „Weiter“ setzt sie fort.</td></tr>
 <tr><td colspan="2">Eingeschaltete Schaltflächen sind <b>blau</b> hinterlegt. Nochmals drücken schaltet sie aus.</td></tr>
 <tr><td><b>Aufgaben</b></td><td>Bauaufträge mit automatischer Prüfung, eigene Aufgaben für Lehrkräfte und Fehlersuche.</td></tr>
@@ -5993,7 +6022,7 @@ const HELP = [
 </tbody></table>
 <h3>Ansicht verschieben und zoomen</h3>
 <ul><li><b>Verschieben:</b> auf einer freien Stelle des Bretts ziehen.</li>
-<li><b>Zoomen:</b> Mausrad oder die Schaltflächen <b>+</b> und <b>−</b> unten rechts. <b>⤢</b> passt die ganze Schaltung ins Fenster.</li>
+<li><b>Zoomen:</b> Mausrad oder die Schaltflächen <b>+</b> und <b>−</b> unten rechts. <b>⤢</b> passt die ganze Schaltung ins Fenster, das Eckensymbol darunter schaltet das Vollbild ein und aus.</li>
 <li>Über manchen Bauteilen (Potentiometer, Fotowiderstand, Heißleiter, Netzgerät, Sensoren) verstellt das <b>Mausrad</b> stattdessen ihren Wert.</li></ul>
 <h3>Tastenkürzel</h3>
 <table class="ht"><tbody>
